@@ -1,26 +1,23 @@
 import { sequelize } from "./db.js";
-import { Productos } from "./models/Productos.model.js";
-import { User } from "./models/User.model.js";
+import express from "express";
+import { PORT } from "./config.js";
 
+import "./models/Empresa.js";
+import "./models/Productos.js";
 
-async function iniciarServidor() {
+// Routes
+import empresaRoutes from "./routes/Empresa.routes.js";
 
+const app = express();
 
-    try {
-        await sequelize.authenticate();
-        console.log('Connection has been established successfully.');
+app.use(express.json());
+app.use("/empresa", empresaRoutes);
 
-        // Models sync
-        await User.sync();
-        await Productos.sync()
-        console.log('Models were synchronized successfully.');
-
-
-        console.log(User.findAll)
-
-    } catch (error) {
-        console.error('Unable to connect to the database:', error);
-    }
+try {
+  await sequelize.sync();
+  app.listen(PORT, () => {
+    console.log("Server is running on port", PORT);
+  });
+} catch (error) {
+  console.error("Unable to connect to the database:", error);
 }
-
-iniciarServidor()
