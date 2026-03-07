@@ -23,12 +23,5 @@
   "bugs": {
     "url": "https://github.com/laureanojuarez/controlstock-tauri/issues"
   },
-  "homepage": "https://github.com/laureanojuarez/controlstock-tauri#readme",
-  "dependencies": {
-    "@prisma/client": "^7.4.2",
-    "sqlite3": "^5.1.7"
-  },
-  "devDependencies": {
-    "prisma": "^7.4.2"
-  }
+  "homepage": "https://github.com/laureanojuarez/controlstock-tauri#readme"
 }
