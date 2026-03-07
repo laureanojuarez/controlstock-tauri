@@ -1,5 +1,6 @@
-import sqlite from "sqlite3";
+import { Sequelize } from "sequelize";
 
-const db = new sqlite.Database(":memory");
-
-db.serialize(() => {});
+export const sequelize = new Sequelize({
+  dialect: 'sqlite',
+  storage: './database.sqlite'
+});

@@ -16,9 +16,9 @@ export const Config = ({ nameCompany, setNameCompany }) => {
   }, [nameCompany]);
 
   return (
-    <div className="flex items-center justify-center h-full w-full">
-      <p>Configuracion</p>
-      <div>
+    <div className="flex flex-col items-center justify-center h-full w-full">
+      <p className="text-lg font-semibold">Configuración</p>
+      <div className="mt-4">
         <form onSubmit={handleSubmit} className="flex flex-col gap-2">
           <label htmlFor="inputNameCompany">
             Ingrese el nombre de su empresa

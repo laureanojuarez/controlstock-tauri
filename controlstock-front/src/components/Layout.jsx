@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from "react-router-dom";
+import { House, PackageSearch, Settings } from "lucide-react";
 
 export default function Layout({ nameCompany }) {
   return (
@@ -9,20 +10,20 @@ export default function Layout({ nameCompany }) {
             to="/"
             className={({ isActive }) => (isActive ? "font-bold" : "")}
           >
-            Home
-          </NavLink>
+            <PackageSearch size={40} />
+          </NavLink >
         </div>
         <div>
           <NavLink
             to="/config"
             className={({ isActive }) => (isActive ? "font-bold" : "")}
           >
-            Configuracion
+            <Settings size={40} />
           </NavLink>
         </div>
       </aside>
-      <main className="flex-1">
-        <div className="mb-4 text-lg font-semibold">
+      <main className="flex flex-col w-full items-center">
+        <div className="mt-4 mb-4 text-lg font-semibold">
           {nameCompany ? nameCompany : "Sin nombre de empresa"}
         </div>
 

@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "controlstock-tauri",
+  "productName": "controlstock-front",
   "version": "0.1.0",
-  "identifier": "com.laureanojuarez.controlstock-tauri",
+  "identifier": "com.laureanojuarez.controlstock-front",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "controlstock-tauri",
+        "title": "controlstock-front",
         "width": 800,
         "height": 600
       }
