@@ -1,6 +1,6 @@
 import axios from "axios";
-import { useEffect, useState, useMemo } from "react";
-import { Plus, Edit2, Trash2, AlertCircle, X, Search, PackageOpen } from "lucide-react";
+import { useEffect, useState, useMemo, useRef, useCallback } from "react";
+import { Plus, Edit2, Trash2, AlertCircle, X, Search, PackageOpen, Minus } from "lucide-react";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -20,6 +20,10 @@ export const Catalogo = () => {
   const [mostrarModal, setMostrarModal] = useState(false);
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [busqueda, setBusqueda] = useState("");
+  const [barcodeBuffer, setBarcodeBuffer] = useState("");
+
+  // Ref for the timeout to clear barcode buffer
+  const barcodeTimeoutRef = useRef(null);
 
   const isEditing = editandoId !== null;
 
@@ -42,16 +46,16 @@ export const Catalogo = () => {
     }
   };
 
-  const handleOpenModal = (producto = null) => {
+  const handleOpenModal = useCallback((producto = null, prefilledSku = "") => {
     if (producto) {
       setEditandoId(producto.id);
       setFormData(producto);
     } else {
       setEditandoId(null);
-      setFormData(EMPTY_FORM);
+      setFormData({ ...EMPTY_FORM, sku: prefilledSku });
     }
     setMostrarModal(true);
-  };
+  }, []);
 
   const handleCloseModal = () => {
     setMostrarModal(false);
@@ -74,6 +78,69 @@ export const Catalogo = () => {
       console.error("Error saving producto:", error);
     }
   };
+
+  const handleStockChange = async (producto, change) => {
+    const newStock = Number(producto.cantidad_stock) + change;
+    if (newStock < 0) return; // Prevent negative stock
+
+    try {
+      // Create a temporary updated object for the DB
+      const updatedProduct = { ...producto, cantidad_stock: newStock };
+      const response = await axios.put(`${API_URL}/productos/${producto.id}`, updatedProduct);
+
+      // Update local state
+      setProductos((prev) => prev.map((p) => (p.id === producto.id ? response.data : p)));
+    } catch (error) {
+      console.error("Error updating stock quickly:", error);
+    }
+  };
+
+  // Barcode Scanner Event Listener
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      // Don't capture if user is typing in an input or textarea
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") {
+        return;
+      }
+
+      // If "Enter" is pressed and we have a buffer, process the barcode
+      if (e.key === "Enter" && barcodeBuffer.length > 2) {
+        const scannedSku = barcodeBuffer;
+
+        // Find if product exists
+        const foundProduct = productos.find(p => p.sku === scannedSku);
+        if (foundProduct) {
+          handleOpenModal(foundProduct);
+        } else {
+          // Open new product with prefilled SKU
+          handleOpenModal(null, scannedSku);
+        }
+
+        // Clear buffer
+        setBarcodeBuffer("");
+        if (barcodeTimeoutRef.current) clearTimeout(barcodeTimeoutRef.current);
+        return;
+      }
+
+      // Accept alphanumeric characters for barcode (some scanners emit special keys, we filter them out)
+      if (e.key.length === 1 && e.key.match(/^[a-zA-Z0-9_-]+$/)) {
+        setBarcodeBuffer(prev => prev + e.key);
+
+        // Clear buffer if typing is too slow (human typing vs scanner)
+        // Scanners usually type characters < 50ms apart
+        if (barcodeTimeoutRef.current) clearTimeout(barcodeTimeoutRef.current);
+        barcodeTimeoutRef.current = setTimeout(() => {
+          setBarcodeBuffer("");
+        }, 100); // 100ms timeout between keystrokes to reset buffer
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      if (barcodeTimeoutRef.current) clearTimeout(barcodeTimeoutRef.current);
+    };
+  }, [barcodeBuffer, productos, handleOpenModal]);
 
   useEffect(() => {
     fetchProductos();
@@ -100,7 +167,9 @@ export const Catalogo = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Catálogo de Productos</h1>
-          <p className="text-slate-500 text-sm mt-1">Gestiona tu inventario, precios y stock.</p>
+          <p className="text-slate-500 text-sm mt-1">
+            Gestiona tu inventario. Escanea un código de barras para buscar o crear rápidamente.
+          </p>
         </div>
         <button
           onClick={() => handleOpenModal()}
@@ -116,7 +185,7 @@ export const Catalogo = () => {
         <div className="flex items-center gap-6 w-full lg:w-auto">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-indigo-50 rounded-lg text-indigo-600">
-               <PackageOpen size={20} />
+              <PackageOpen size={20} />
             </div>
             <div>
               <p className="text-sm text-slate-500 font-medium leading-none">Total</p>
@@ -126,7 +195,7 @@ export const Catalogo = () => {
           {stats.lowStock > 0 && (
             <div className="flex items-center gap-3">
               <div className="p-2 bg-red-50 rounded-lg text-red-600">
-                 <AlertCircle size={20} />
+                <AlertCircle size={20} />
               </div>
               <div>
                 <p className="text-sm text-slate-500 font-medium leading-none">Stock Bajo</p>
@@ -143,7 +212,7 @@ export const Catalogo = () => {
             placeholder="Buscar por nombre, SKU o categoría..."
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            className="w-full pl-10 pr-4 py-2bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm"
+            className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm"
           />
         </div>
       </div>
@@ -179,11 +248,31 @@ export const Catalogo = () => {
                       ${Number(producto.precio).toFixed(2)}
                     </td>
                     <td className="px-6 py-4">
-                      <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                        stockBajo(producto) ? "bg-red-50 text-red-700 ring-1 ring-red-200/50" : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/50"
-                      }`}>
-                        {stockBajo(producto) && <AlertCircle size={12} />}
-                        {producto.cantidad_stock} / {producto.stock_minimo}
+                      <div className="flex items-center gap-2">
+                        {/* Minus button */}
+                        <button
+                          onClick={() => handleStockChange(producto, -1)}
+                          disabled={Number(producto.cantidad_stock) <= 0}
+                          className="p-1 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          title="Disminuir stock"
+                        >
+                          <Minus size={14} />
+                        </button>
+
+                        <div className={`flex items-center justify-center min-w-12 px-2 py-1 rounded-md text-xs font-semibold ${stockBajo(producto) ? "bg-red-50 text-red-700 ring-1 ring-red-200/50" : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/50"
+                          }`}>
+                          {stockBajo(producto) && <AlertCircle size={12} className="mr-1" />}
+                          <span>{producto.cantidad_stock}</span>
+                        </div>
+
+                        {/* Plus button */}
+                        <button
+                          onClick={() => handleStockChange(producto, 1)}
+                          className="p-1 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-colors"
+                          title="Aumentar stock"
+                        >
+                          <Plus size={14} />
+                        </button>
                       </div>
                     </td>
                     <td className="px-6 py-4">
@@ -215,9 +304,9 @@ export const Catalogo = () => {
                 <tr>
                   <td colSpan="6" className="px-6 py-16 text-center text-slate-500">
                     <div className="flex flex-col items-center justify-center gap-2">
-                       <PackageOpen size={48} className="text-slate-300 mb-2" />
-                       <p className="text-lg font-medium text-slate-700">No se encontraron productos</p>
-                       <p className="text-sm">Intenta ajustar tu búsqueda o crea un nuevo producto.</p>
+                      <PackageOpen size={48} className="text-slate-300 mb-2" />
+                      <p className="text-lg font-medium text-slate-700">No se encontraron productos</p>
+                      <p className="text-sm">Intenta ajustar tu búsqueda o crea un nuevo producto.</p>
                     </div>
                   </td>
                 </tr>
@@ -235,7 +324,7 @@ export const Catalogo = () => {
               <h2 className="text-lg font-bold text-slate-800">
                 {isEditing ? "Editar Producto" : "Nuevo Producto"}
               </h2>
-              <button onClick={handleCloseModal} className="text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-md hover:bg-slate-100">
+              <button type="button" onClick={handleCloseModal} className="text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-md hover:bg-slate-100">
                 <X size={20} />
               </button>
             </div>
@@ -252,7 +341,7 @@ export const Catalogo = () => {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-700">SKU</label>
+                  <label className="font-semibold text-slate-700">SKU / Código</label>
                   <input
                     value={formData.sku}
                     onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
@@ -300,7 +389,7 @@ export const Catalogo = () => {
                   />
                 </div>
               </div>
-              
+
               <div className="space-y-1.5">
                 <label className="font-semibold text-slate-700">Descripción</label>
                 <textarea
