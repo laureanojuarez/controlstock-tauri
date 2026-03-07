@@ -1,26 +1,34 @@
 {
   "name": "controlstock-tauri",
-  "private": true,
-  "version": "0.1.0",
-  "type": "module",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "tauri": "tauri"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev:frontend": "npm run dev --workspace=controlstock-front",
+    "dev:backend": "npm run dev --workspace=controlstock-back"
   },
+  "workspaces": [
+    "controlstock-front",
+    "controlstock-back"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/laureanojuarez/controlstock-tauri.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/laureanojuarez/controlstock-tauri/issues"
+  },
+  "homepage": "https://github.com/laureanojuarez/controlstock-tauri#readme",
   "dependencies": {
-    "@tailwindcss/vite": "^4.2.1",
-    "@tauri-apps/api": "^2",
-    "@tauri-apps/plugin-opener": "^2",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "react-router-dom": "^7.13.1",
-    "tailwindcss": "^4.2.1"
+    "@prisma/client": "^7.4.2",
+    "sqlite3": "^5.1.7"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2",
-    "@vitejs/plugin-react": "^4.6.0",
-    "vite": "^7.0.4"
+    "prisma": "^7.4.2"
   }
 }
